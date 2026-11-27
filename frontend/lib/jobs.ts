@@ -9,7 +9,7 @@ export const JOB_STEP: Record<string, string> = {
   news: "Reading news",
   competitor_monitor: "Checking competitors' latest posts",
   score: "Ranking ideas",
-  metrics: "Refreshing post numbers",
+  metrics: "Fetching your posts and their numbers",
   learning: "Updating what worked",
   learning_ideas: "Suggesting ideas from wins",
 };
@@ -20,7 +20,7 @@ export const JOB_NAME: Record<string, string> = {
   news: "News in your niche",
   competitor_monitor: "Competitors' latest posts",
   competitor_discovery: "Find new competitors",
-  metrics: "Post numbers",
+  metrics: "Your posts and their numbers",
   learning: "What worked",
   learning_ideas: "Ideas from what worked",
   score: "Rank new ideas",
@@ -77,9 +77,10 @@ function fallback(job: string, s: Record<string, unknown>): string {
     case "score":
       return num(s.scored) ? `Ranked ${plural(num(s.scored), "new idea")}.` : "All ideas are already ranked.";
     case "metrics": {
-      const u = num(get(s, "metrics", "updated"));
-      return u ? `Updated the numbers for ${plural(u, "post")}.`
-        : "No new numbers. Enter LinkedIn numbers by hand on each published post.";
+      const added = num(get(s, "own_posts", "imported")), u = num(get(s, "metrics", "updated"));
+      const brought = added ? `Brought in ${plural(added, "new post")} from your accounts. ` : "";
+      return u ? `${brought}Updated the numbers for ${plural(u, "post")}.`
+        : `${brought}No new numbers. Connect YouTube, Instagram or LinkedIn in Settings so your posts are fetched automatically.`;
     }
     case "learning": {
       const l = num(get(s, "learnings", "learnings"));
@@ -153,7 +154,7 @@ function foundNothing(job: string, s: Record<string, unknown>): boolean {
     case "news": return !num(get(s, "collect", "created"));
     case "competitor_monitor": return !num(get(s, "monitor", "competitors"));
     case "competitor_discovery": return !num(s.new);
-    case "metrics": return !num(get(s, "metrics", "updated"));
+    case "metrics": return !num(get(s, "metrics", "updated")) && !num(get(s, "own_posts", "imported"));
     case "learning": return !num(get(s, "learnings", "learnings"));
     case "learning_ideas": return !num(get(s, "ideas", "created"));
     default: return false;

@@ -30,6 +30,7 @@ SOURCE_LABELS = {
     "trend_fusion": "Trend-fusion ideas", "news": "News-based ideas",
     "competitor": "Ideas from competitor breakouts", "manual": "Your own ideas",
     "ai_learning": "Ideas generated from past wins",
+    "own_post": "Posts brought in from your accounts",
 }
 
 

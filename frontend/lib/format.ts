@@ -79,6 +79,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   competitor: "Competitor hit",
   manual: "Added by you",
   ai_learning: "From what worked",
+  own_post: "Your own post",
 };
 
 /** One owner-facing name for each post status. */

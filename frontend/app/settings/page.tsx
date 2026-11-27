@@ -215,6 +215,11 @@ function ProfileForm() {
           {text("own_youtube_channel", "Your YouTube channel", "@yourchannel")}
           {text("own_instagram_username", "Your Instagram", "yourbrand")}
         </div>
+        <p className="-mt-1 text-xs leading-relaxed text-ink-3">
+          Your own posts and their numbers are fetched automatically twice a day once each account is connected
+          in API keys below. YouTube needs a YouTube key and your channel name here. Instagram needs a Business or
+          Creator account with a Meta token. LinkedIn works for company pages only, not personal profiles.
+        </p>
         {area("rss_feeds", "Extra news feeds (RSS)", "https://example.com/feed.xml", "One web address per line. Google News for your keywords is included automatically.")}
         <details className="rounded-xl border border-line bg-panel-2/50 p-3.5">
           <summary className="cursor-pointer text-sm font-medium">How ideas are ranked (advanced)</summary>

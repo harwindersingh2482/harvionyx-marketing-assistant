@@ -31,7 +31,7 @@ from app.connectors.hub import Hub, get_hub
 from app.db import session_factory
 from app.llm.router import LLMRouter, get_llm
 from app.models import JobRun, Trend, Workspace
-from app.services import analytics, competitors, learning, news, scoring, trends
+from app.services import analytics, competitors, learning, news, own_posts, scoring, trends
 from app.services.common import now
 
 log = logging.getLogger(__name__)
@@ -88,9 +88,12 @@ def _discover(db, ws, hub, llm):
 
 
 def _metrics(db, ws, hub, llm):
+    imported = own_posts.import_own_posts(db, ws, hub)
+    db.commit()  # release the write lock before fetching the numbers
     refreshed = analytics.refresh_metrics(db, ws, hub)
     db.commit()
-    return {"metrics": refreshed, "outcomes": analytics.compute_outcomes(db, ws)}
+    return {"own_posts": imported, "metrics": refreshed,
+            "outcomes": analytics.compute_outcomes(db, ws)}
 
 
 def _learn(db, ws, hub, llm):
@@ -114,7 +117,7 @@ JOBS: dict[str, dict] = {
     "news": {"fn": _news, "hours": 6, "label": "Niche news"},
     "competitor_monitor": {"fn": _monitor, "hours": 24, "label": "Competitor monitoring"},
     "competitor_discovery": {"fn": _discover, "hours": 24 * 7, "label": "Competitor discovery"},
-    "metrics": {"fn": _metrics, "hours": 12, "label": "Post metrics"},
+    "metrics": {"fn": _metrics, "hours": 12, "label": "Your posts + their numbers"},
     "learning": {"fn": _learn, "hours": 24, "label": "Outcomes + learnings"},
     "learning_ideas": {"fn": _learning_ideas, "hours": 24 * 7, "label": "Ideas from learnings"},
     "score": {"fn": _score, "hours": None, "label": "Score new ideas"},
@@ -197,14 +200,25 @@ def summarize(job: str, stats: dict, *, blocked_trends: int = 0) -> str:
                 if looked else "No possible competitors found this time.")
         return text + _problems(s, ("errors",))
     if job == "metrics":
+        own = s.get("own_posts") if isinstance(s.get("own_posts"), dict) else {}
+        new = _num(own, "imported")
+        text = f"Brought in {_n(new, 'new post')} from your accounts. " if new else ""
         checked = _num(s, "metrics", "checked")
         if not checked:
-            return "No published posts to update yet."
-        updated = _num(s, "metrics", "updated")
-        text = f"Updated the numbers for {updated} of {_n(checked, 'published post')}."
-        rated = _num(s, "outcomes", "labelled")
-        if rated:
-            text += f" Rated {_n(rated, 'post')} as a win or a miss."
+            text += "No published posts to update yet."
+        else:
+            updated = _num(s, "metrics", "updated")
+            text += f"Updated the numbers for {updated} of {_n(checked, 'published post')}."
+            rated = _num(s, "outcomes", "labelled")
+            if rated:
+                text += f" Rated {_n(rated, 'post')} as a win or a miss."
+        missing = [own_posts.PLATFORM_NAMES[p] for p in own.get("not_connected") or []
+                   if p in own_posts.PLATFORM_NAMES]
+        if missing:
+            text += (" Not connected yet, so your posts are not fetched from: "
+                     + ", ".join(missing) + ". Connect them in Settings.")
+        if _num(own, "errors"):
+            text += f" {_n(_num(own, 'errors'), 'account')} could not be read this time."
         return text
     if job == "learning":
         rated = _num(s, "outcomes", "labelled")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from urllib.parse import unquote
 
 from app.connectors.base import (
@@ -40,6 +41,7 @@ class InstagramClient:
 
     def __init__(self, token: str | None, ig_user_id: str | None, version: str) -> None:
         self.token, self.ig_user_id, self.version = token, ig_user_id, version
+        self._own_media: tuple[int, list[IGMedia]] | None = None
 
     def _get(self, path: str, **params) -> dict:
         if not (self.token and self.ig_user_id):
@@ -82,12 +84,17 @@ class InstagramClient:
         )
 
     def own_media(self, limit: int = 50) -> list[IGMedia]:
+        # A job asks for this list once per post: fetch it once per client.
+        if self._own_media is not None and self._own_media[0] >= limit:
+            return self._own_media[1][:limit]
         data = self._get(
             f"{self.ig_user_id}/media",
             fields="id,caption,like_count,comments_count,timestamp,permalink,media_type",
             limit=limit,
         )
-        return [self._media(m) for m in data.get("data", [])]
+        media = [self._media(m) for m in data.get("data", [])]
+        self._own_media = (limit, media)
+        return media
 
     def post_stats(self, url: str) -> PostStats | None:
         code = instagram_shortcode(url)
@@ -128,6 +135,43 @@ class LinkedInClient:
     def __init__(self, token: str | None, org_id: str | None, version: str) -> None:
         self.token, self.org_id, self.version = token, org_id, version
 
+    def _headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.token}",
+            "LinkedIn-Version": self.version,
+            "X-Restli-Protocol-Version": "2.0.0",
+        }
+
+    def own_posts(self, limit: int = 50) -> list[dict]:
+        """Latest posts of the company page: [{url, text, format, published_at}]."""
+        if not (self.token and self.org_id):
+            raise NotConfigured("LINKEDIN_ACCESS_TOKEN and LINKEDIN_ORG_ID are not set")
+        data = http_get(
+            "https://api.linkedin.com/rest/posts",
+            params={
+                "q": "author", "author": f"urn:li:organization:{self.org_id}",
+                "count": min(limit, 100), "sortBy": "LAST_MODIFIED",
+            },
+            headers=self._headers(),
+        ).json()
+        out = []
+        for item in data.get("elements") or []:
+            urn = str(item.get("id") or "")
+            if not linkedin_post_urn(urn) or item.get("lifecycleState", "PUBLISHED") != "PUBLISHED":
+                continue
+            millis = item.get("publishedAt") or item.get("createdAt")
+            when = None
+            if isinstance(millis, int | float) and millis > 0:
+                when = datetime.fromtimestamp(millis / 1000, tz=UTC).replace(tzinfo=None)
+            content = item.get("content") or {}
+            out.append({
+                "url": f"https://www.linkedin.com/feed/update/{urn}/",
+                "text": str(item.get("commentary") or "")[:3000],
+                "format": "carousel" if "multiImage" in content else "text_post",
+                "published_at": when,
+            })
+        return out
+
     def post_stats(self, url: str) -> PostStats | None:
         if not (self.token and self.org_id):
             raise NotConfigured("LINKEDIN_ACCESS_TOKEN and LINKEDIN_ORG_ID are not set")
@@ -142,11 +186,7 @@ class LinkedInClient:
                 "organizationalEntity": f"urn:li:organization:{self.org_id}",
                 kind: f"List({urn})",
             },
-            headers={
-                "Authorization": f"Bearer {self.token}",
-                "LinkedIn-Version": self.version,
-                "X-Restli-Protocol-Version": "2.0.0",
-            },
+            headers=self._headers(),
         ).json()
         elements = data.get("elements") or []
         if not elements:

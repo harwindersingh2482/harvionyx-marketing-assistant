@@ -27,8 +27,8 @@ export default function AnalyticsPage() {
         subtitle="How your published posts did. “Worked” means about 30% better than your usual post on that platform, “flopped” means about 30% worse."
         action={
           <>
-            {run.isPending && <span role="status" className="text-sm text-ink-2">Refreshing post numbers…</span>}
-            <Button busy={run.isPending} onClick={() => run.mutate("metrics")}>Refresh numbers</Button>
+            {run.isPending && <span role="status" className="text-sm text-ink-2">Fetching your posts and their numbers…</span>}
+            <Button busy={run.isPending} onClick={() => run.mutate("metrics")}>Fetch my posts</Button>
           </>
         }
       />
@@ -36,8 +36,12 @@ export default function AnalyticsPage() {
       <JobNotice job={run.variables} run={run.data} />
       {!o ? (overview.isLoading ? <Loading /> : null) : o.totals.published === 0 ? (
         <Empty title="No published posts yet">
-          Publish one of your post drafts and paste its link. Its numbers then appear here and teach the assistant what works.
-          <div className="mt-3"><Link className="text-accent underline" href="/actions/">Open posts to publish</Link></div>
+          Press “Fetch my posts” to bring in what you already posted on YouTube, Instagram and your LinkedIn page.
+          This needs each account connected in Settings. You can also publish a post draft and paste its link.
+          The numbers then appear here and teach the assistant what works.
+          <div className="mt-3"><Link className="text-accent underline" href="/settings/">Connect accounts in Settings</Link>
+            <span className="mx-2 text-ink-3">·</span>
+            <Link className="text-accent underline" href="/actions/">Open posts to publish</Link></div>
         </Empty>
       ) : (
         <div className="space-y-6">

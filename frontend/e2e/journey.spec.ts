@@ -51,6 +51,7 @@ test("owner sets up, finds ideas, creates a brief, publishes and records results
 
   // Top 10 is ranked.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Top 10 ideas", exact: true }).click();
+  await expect(page.locator("ol > li").first()).toBeVisible(); // the list loads after the page opens
   const scores = await page.locator("ol > li").evaluateAll((items) =>
     items.map((li) => Number(li.querySelector(".text-lg")?.textContent ?? 0)));
   expect(scores.length).toBeGreaterThan(0);
