@@ -1,26 +1,27 @@
+# Backend + (optional) Cloudflare Tunnel. The frontend is a static site on Cloudflare Pages.
+#   docker compose up -d --build                       # backend only, http://localhost:8000
+#   docker compose --profile tunnel up -d --build      # plus a public HTTPS URL via Cloudflare Tunnel
 services:
-  backend:
-    build:
-      context: .
-    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-    env_file:
-      - path: .env
-        required: false
-    ports:
-      - "8000:8000"
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/harvionyx.db
     volumes:
-      - .:/app
+      - harvionyx-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
 
-  frontend:
-    build:
-      context: .
-    command: streamlit run frontend/dashboard.py --server.address 0.0.0.0 --server.port 8501
-    env_file:
-      - path: .env
-        required: false
-    ports:
-      - "8501:8501"
-    volumes:
-      - .:/app
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
-      - backend
+      - api
+
+volumes:
+  harvionyx-data:

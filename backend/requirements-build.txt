@@ -1,0 +1,4 @@
+# Packages for building the Windows EXE (scripts/build_exe.ps1 installs these).
+-r requirements.txt
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10

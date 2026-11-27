@@ -50,3 +50,17 @@ reports/*.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Harvionyx
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+frontend/.next/
+frontend/out/
+frontend/test-results/
+frontend/playwright-report/
+frontend/next-env.d.ts
+
+# Built app copied here by scripts/build_exe.ps1
+release/
