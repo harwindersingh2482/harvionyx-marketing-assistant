@@ -194,8 +194,7 @@ Last verified results (2026-11-27, after the fix pass):
    without a keyword (for example "winston peters") get through the word filter. The LLM safety pass
    catches those once an AI key is set. The bandit B105 false positives in `keys.py` were fixed with a
    `_field()` helper, and the EXE was rebuilt and smoke-tested.
-3. **Commit, only when the owner says so.** Then suggest a new GitHub repo, or ask before pushing to the
-   old `moveup-content-ops-bot` remote.
+3. **GitHub:** pushed 2026-11-27 to the private repo `harvionyx-marketing-assistant` (remote `origin`, branch `main`). The old repo is kept as remote `old-origin`; never push to it.
 4. Optional ideas to offer, not do unasked:
    - A "Test connection" button per key.
    - Code signing, so Windows SmartScreen doesn't warn about the unsigned EXE.
