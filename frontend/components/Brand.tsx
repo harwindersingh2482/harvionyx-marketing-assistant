@@ -46,6 +46,7 @@ export function CompanyLogo({ kind = "lockup", tone = "auto", className }: { kin
   }, []);
 
   if (missing) {
+    if (kind === "mark") return null; // the wordmark next to it already names the company
     return (
       <span className={cx("inline-flex items-center font-bold uppercase leading-none tracking-[0.22em]",
         tone === "white" ? "text-white" : tone === "black" ? "text-black" : "text-ink", className)}

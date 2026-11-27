@@ -70,7 +70,8 @@ export default function LoginPage() {
           <h1 className="mt-5 text-2xl font-semibold tracking-tight">Marketing Assistant</h1>
           <div className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] text-ink-3">
             <span>by</span>
-            <CompanyLogo kind="wordmark" className="h-[11px] text-[11px]" />
+            <CompanyLogo kind="mark" className="h-[15px] text-[11px]" />
+            <CompanyLogo kind="wordmark" className="h-[10px] text-[11px]" />
           </div>
           <p className="mt-4 text-sm text-ink-2">{subtitle}</p>
         </div>
@@ -145,6 +146,9 @@ export default function LoginPage() {
             )}
           </form>
         )}
+        <div className="mt-10 flex justify-center opacity-70">
+          <CompanyLogo kind="lockup" className="h-16 text-lg" />
+        </div>
       </div>
     </div>
   );

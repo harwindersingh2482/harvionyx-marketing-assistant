@@ -224,7 +224,8 @@ function Brand() {
         <div className="text-[14px] font-semibold tracking-tight text-side-ink-strong">Marketing Assistant</div>
         <div className="mt-1 flex items-center gap-1.5 text-[10px] text-side-ink">
           <span>by</span>
-          <CompanyLogo kind="wordmark" className="h-[10px] text-[10px]" />
+          <CompanyLogo kind="mark" className="h-[13px] text-[10px]" />
+          <CompanyLogo kind="wordmark" className="h-[9px] text-[10px]" />
         </div>
       </div>
     </div>
