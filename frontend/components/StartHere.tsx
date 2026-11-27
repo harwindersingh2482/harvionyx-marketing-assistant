@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight, Circle, Rocket } from "lucide-react";
 import Link from "next/link";
 
 import type { Profile } from "@/lib/types";
@@ -18,10 +19,32 @@ export function StartHere({ profile }: { profile: Profile | undefined }) {
   const missing = missingSetup(profile);
   if (!missing.length) return null;
   return (
-    <div className="mb-6 rounded-xl border border-accent/30 bg-accent-soft p-4 text-sm">
-      <strong>Start here.</strong> Add {missing.length === 1 ? "this" : "these"} in Settings so the assistant can find ideas that fit you:
-      <ul className="mt-1 list-disc pl-5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
-      <Link href="/settings/" className="mt-2 inline-block font-medium text-accent underline">Open Settings</Link>
+    <div className="relative mb-6 overflow-hidden rounded-2xl border border-accent-line bg-accent-soft p-5 text-sm shadow-card">
+      <div aria-hidden className="bg-brand pointer-events-none absolute -right-16 -top-20 size-56 rounded-full opacity-15 blur-3xl" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+        <span className="bg-brand grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-pop">
+          <Rocket aria-hidden className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-ink">
+            <strong className="font-semibold">Start here.</strong> Add {missing.length === 1 ? "this" : "these"} in Settings so the assistant can find ideas that fit you:
+          </p>
+          <ul className="mt-2 space-y-1">
+            {missing.map((m) => (
+              <li key={m} className="flex items-start gap-2 text-ink-2">
+                <Circle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent" strokeWidth={2.5} />
+                <span>{m}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Link
+          href="/settings/"
+          className="bg-brand inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl px-4 py-2 font-medium text-white shadow-pop transition hover:brightness-110 sm:self-center"
+        >
+          Open Settings <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </div>
     </div>
   );
 }

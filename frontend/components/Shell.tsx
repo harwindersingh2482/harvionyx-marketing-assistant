@@ -3,10 +3,14 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  ChartColumn, FlaskConical, House, Lightbulb, LogOut, Menu as MenuIcon, Send, Settings, ShoppingBag, Sparkles,
+  TrendingUp, Trophy, Users, X, type LucideIcon,
+} from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { api, getToken, setToken } from "@/lib/api";
-import type { Me, SystemStatus } from "@/lib/types";
+import type { Action, Me, SystemStatus } from "@/lib/types";
 import { AppMark, CompanyLogo } from "./Brand";
 import { cx, Loading } from "./ui";
 
@@ -66,74 +70,145 @@ export function Shell({ children }: { children: ReactNode }) {
   return <AppFrame pathname={pathname}>{children}</AppFrame>;
 }
 
+const NAV_ICON: Record<string, LucideIcon> = {
+  "/": House,
+  "/top/": Trophy,
+  "/actions/": Send,
+  "/ideas/": Lightbulb,
+  "/analytics/": ChartColumn,
+  "/learnings/": FlaskConical,
+  "/trends/": TrendingUp,
+  "/competitors/": Users,
+  "/commerce/": ShoppingBag,
+  "/settings/": Settings,
+};
+
+/** Sidebar sections. Every NAV entry appears exactly once, in NAV order. */
+const NAV_GROUPS: { title?: string; hrefs: string[] }[] = [
+  { hrefs: ["/"] },
+  { title: "Plan", hrefs: ["/top/", "/actions/", "/ideas/"] },
+  { title: "Learn", hrefs: ["/analytics/", "/learnings/"] },
+  { title: "Watch", hrefs: ["/trends/", "/competitors/", "/commerce/"] },
+  { title: "Setup", hrefs: ["/settings/"] },
+];
+
 function AppFrame({ pathname, children }: { pathname: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/api/auth/me") });
   const status = useQuery({ queryKey: ["status"], queryFn: () => api<SystemStatus>("/api/system/status") });
+  const pending = useQuery({
+    queryKey: ["actions", "to_create,ready"],
+    queryFn: () => api<Action[]>("/api/actions?status=to_create,ready"),
+  });
+  const pendingCount = pending.data?.length ?? 0;
 
   useEffect(() => setOpen(false), [pathname]);
 
   return (
     <div className="min-h-screen md:flex">
-      <div className="flex items-center justify-between border-b border-line bg-side px-4 py-2 md:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-side-line bg-side/90 px-4 py-2.5 backdrop-blur md:hidden">
         <Brand />
         <button
           type="button"
-          className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-side-ink hover:bg-white/10"
+          className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
           aria-expanded={open}
           aria-controls="main-nav"
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen(!open)}
         >
-          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-          </svg>
+          {open ? <X aria-hidden size={18} /> : <MenuIcon aria-hidden size={18} />}
           Menu
         </button>
       </div>
       <aside
         id="main-nav"
         className={cx(
-          "bg-side text-side-ink md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col",
+          "border-r border-side-line bg-side text-side-ink md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col",
           open ? "block" : "hidden md:flex",
         )}
       >
-        <div className="hidden px-5 py-5 md:block"><Brand /></div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={isActive(pathname, n.href) ? "page" : undefined}
-              className={cx(
-                "block rounded-md px-3 py-2 text-sm",
-                isActive(pathname, n.href) ? "bg-white/10 font-medium text-white" : "hover:bg-white/5 hover:text-white",
+        <div className="hidden px-5 pb-3 pt-5 md:block"><Brand /></div>
+        <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main">
+          {NAV_GROUPS.map((g, gi) => (
+            <div key={gi} className={gi ? "mt-4" : ""}>
+              {g.title && (
+                <div className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-side-ink/70">{g.title}</div>
               )}
-            >
-              {n.label}
-            </Link>
+              <div className="space-y-0.5">
+                {g.hrefs.map((href) => {
+                  const item = NAV.find((n) => n.href === href)!;
+                  const active = isActive(pathname, href);
+                  const Icon = NAV_ICON[href];
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      className={cx(
+                        "group relative flex items-center gap-3 rounded-xl px-3 py-[7px] text-sm transition-colors",
+                        active
+                          ? "bg-side-active font-semibold text-side-ink-strong"
+                          : "hover:bg-side-hover hover:text-side-ink-strong",
+                      )}
+                    >
+                      {active && <span aria-hidden className="bg-brand absolute inset-y-2 left-0 w-[3px] rounded-full" />}
+                      <Icon
+                        aria-hidden
+                        size={17}
+                        strokeWidth={active ? 2.2 : 1.8}
+                        className={active ? "text-accent" : "text-side-ink/80 group-hover:text-side-ink-strong"}
+                      />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {href === "/actions/" && pendingCount > 0 && (
+                        <span aria-hidden title={`${pendingCount} waiting`} className="rounded-full bg-accent px-1.5 py-0.5 text-[10.5px] font-semibold leading-none text-accent-ink">
+                          {pendingCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </nav>
-        <div className="border-t border-white/10 px-5 py-4 text-xs">
-          {status.data?.demo_mode && <div className="mb-2 rounded bg-warn/20 px-2 py-1 text-warn">Demo mode: sample data</div>}
-          {status.data && !status.data.llm.available && (
-            <div className="mb-2 text-side-ink">
-              No AI key yet: posts are basic drafts. <Link href="/settings/#api-keys" className="underline">Add one</Link>
+        <div className="space-y-2.5 border-t border-side-line px-4 py-3.5 text-xs">
+          {status.data?.demo_mode && (
+            <div className="flex items-center gap-2 rounded-lg bg-warn-soft px-2.5 py-1.5 font-medium text-warn">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />
+              Demo mode: sample data
             </div>
           )}
-          <div className="truncate text-white">{me.data?.workspace.name ?? "…"}</div>
-          <div className="truncate text-side-ink">{me.data?.user.email}</div>
-          <button
-            className="mt-2 text-side-ink underline-offset-2 hover:underline"
-            onClick={() => { setToken(null); window.location.assign("/login/"); }}
-          >
-            Sign out
-          </button>
-          {status.data?.version && <div className="mt-3 text-side-ink" data-testid="app-version">{versionText(status.data.version)}</div>}
+          {status.data && !status.data.llm.available && (
+            <div className="rounded-xl border border-accent-line bg-accent-soft px-3 py-2.5 text-side-ink">
+              <div className="mb-1 flex items-center gap-1.5 font-semibold text-side-ink-strong">
+                <Sparkles aria-hidden size={13} className="text-accent" /> No AI key yet
+              </div>
+              Posts are basic drafts. <Link href="/settings/#api-keys" className="font-medium text-accent underline-offset-2 hover:underline">Add one</Link>
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <div aria-hidden className="bg-brand grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white">
+              {(me.data?.user.name || me.data?.workspace.name || "?").trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-semibold text-side-ink-strong">{me.data?.workspace.name ?? "…"}</div>
+              <div className="truncate text-side-ink">{me.data?.user.email}</div>
+            </div>
+            <button
+              type="button"
+              title="Sign out"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-side-ink hover:bg-side-hover hover:text-side-ink-strong"
+              onClick={() => { setToken(null); window.location.assign("/login/"); }}
+            >
+              <LogOut aria-hidden size={16} />
+              <span className="sr-only">Sign out</span>
+            </button>
+          </div>
+          {status.data?.version && <div className="text-[11px] text-side-ink/80" data-testid="app-version">{versionText(status.data.version)}</div>}
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-9">
+        <div key={pathname} className="animate-rise mx-auto max-w-6xl">
           <Suspense fallback={<Loading />}>{children}</Suspense>
         </div>
       </main>
@@ -143,13 +218,13 @@ function AppFrame({ pathname, children }: { pathname: string; children: ReactNod
 
 function Brand() {
   return (
-    <div className="flex items-center gap-2.5">
-      <AppMark size={34} />
+    <div className="flex items-center gap-3">
+      <AppMark size={36} className="rounded-[10px] shadow-pop" />
       <div className="min-w-0 leading-tight">
-        <div className="text-sm font-semibold text-white">Marketing Assistant</div>
+        <div className="text-[14px] font-semibold tracking-tight text-side-ink-strong">Marketing Assistant</div>
         <div className="mt-1 flex items-center gap-1.5 text-[10px] text-side-ink">
           <span>by</span>
-          <CompanyLogo kind="wordmark" tone="white" className="h-[10px] text-[10px]" />
+          <CompanyLogo kind="wordmark" className="h-[10px] text-[10px]" />
         </div>
       </div>
     </div>

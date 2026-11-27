@@ -30,7 +30,7 @@ export default function CommercePage() {
       {!f ? (funnel.isLoading ? <Loading /> : null) : (
         <div className="space-y-6">
           {noEvents && (
-            <div className="rounded-xl border border-line bg-panel-2 p-4 text-sm text-ink-2">
+            <div className="rounded-2xl border border-line bg-panel-2 p-5 text-sm leading-relaxed text-ink-2">
               <strong>Nothing tracked yet.</strong> Numbers appear here once your website sends visits from your post links.
               See “Website tracking” at the bottom of this page. Until then, each post&apos;s tracking link still shows up in
               your website&apos;s own statistics (for example Google Analytics).

@@ -60,7 +60,7 @@ function CompetitorList() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {comps.data.map((c) => (
-            <Link key={c.id} href={`/competitors/?id=${c.id}`} className="block rounded-xl border border-line bg-panel p-4 hover:border-accent">
+            <Link key={c.id} href={`/competitors/?id=${c.id}`} className="block rounded-2xl border border-line bg-panel p-5 shadow-card transition hover:-translate-y-0.5 hover:border-accent-line hover:shadow-pop">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{c.name}</div>

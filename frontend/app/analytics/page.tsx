@@ -13,7 +13,7 @@ import { useRunJob } from "@/lib/hooks";
 import type { Group, Overview, PostRow } from "@/lib/types";
 
 const AXIS = { fontSize: 11, fill: "var(--ink-3)" };
-const TOOLTIP = { contentStyle: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 8, fontSize: 12 } };
+const TOOLTIP = { contentStyle: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, fontSize: 12, boxShadow: "var(--shadow-card)" } };
 
 export default function AnalyticsPage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => api<Overview>("/api/analytics/overview") });
@@ -56,7 +56,7 @@ export default function AnalyticsPage() {
                   <XAxis dataKey="week" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => shortDate(String(v))} minTickGap={16} />
                   <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => compact(Number(v))} width={44} />
                   <Tooltip {...TOOLTIP} formatter={(v) => [compact(Number(v)), "Views"]} labelFormatter={(v) => `Week of ${shortDate(String(v))}`} />
-                  <Line type="monotone" dataKey="views" stroke="var(--accent)" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="views" stroke="var(--accent)" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -89,7 +89,7 @@ function GroupChart({ title, rows, label = titleCase }: { title: string; rows: G
                 <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={false} />
                 <YAxis hide />
                 <Tooltip {...TOOLTIP} formatter={(v) => [compact(Number(v)), "Views"]} cursor={{ fill: "var(--panel-2)" }} />
-                <Bar dataKey="views" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="views" fill="var(--accent)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

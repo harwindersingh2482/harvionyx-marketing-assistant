@@ -216,7 +216,7 @@ function ProfileForm() {
           {text("own_instagram_username", "Your Instagram", "yourbrand")}
         </div>
         {area("rss_feeds", "Extra news feeds (RSS)", "https://example.com/feed.xml", "One web address per line. Google News for your keywords is included automatically.")}
-        <details className="rounded-lg border border-line p-3">
+        <details className="rounded-xl border border-line bg-panel-2/50 p-3.5">
           <summary className="cursor-pointer text-sm font-medium">How ideas are ranked (advanced)</summary>
           <p className="mt-2 text-xs text-ink-3">
             How much each factor counts in an idea&apos;s score out of 100. Higher means more important, 0 means ignore it.

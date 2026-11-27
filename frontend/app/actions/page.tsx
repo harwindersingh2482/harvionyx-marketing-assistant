@@ -221,7 +221,7 @@ function BriefView({ brief: b, actionId }: { brief: Brief; actionId: number }) {
         <Card title={`Carousel · ${b.carousel_slides.length} slides`}>
           <ol className="space-y-4">
             {b.carousel_slides.map((s, n) => (
-              <li key={n} className="rounded-lg border border-line p-3">
+              <li key={n} className="rounded-xl border border-line bg-panel-2/50 p-3.5">
                 <div className="text-xs font-semibold text-ink-3">Slide {n + 1}</div>
                 <div className="mt-1 font-medium">{s.headline}</div>
                 {s.body && <p className="mt-1 text-sm text-ink-2">{s.body}</p>}

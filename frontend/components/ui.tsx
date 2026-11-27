@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
@@ -11,19 +12,32 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-export function Card({ title, action, children, className }: {
-  title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string;
+export function Card({ title, action, children, className, icon: Icon, bodyClassName }: {
+  title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; icon?: LucideIcon;
+  bodyClassName?: string;
 }) {
   return (
-    <section className={cx("min-w-0 rounded-xl border border-line bg-panel", className)}>
+    <section className={cx("min-w-0 rounded-2xl border border-line bg-panel shadow-card", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
+            {Icon && <Icon aria-hidden className="size-4 shrink-0 text-accent" strokeWidth={2.2} />}
+            {title}
+          </h2>
           {action}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className={cx(title || action ? "px-5 pb-5" : "p-5", bodyClassName)}>{children}</div>
     </section>
+  );
+}
+
+/** A small "See all" style link for card headers. */
+export function CardLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="rounded-lg px-2 py-1 text-xs font-medium text-accent transition hover:bg-accent-soft">
+      {children} <span aria-hidden>→</span>
+    </Link>
   );
 }
 
@@ -32,10 +46,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 export function Button({ variant = "secondary", busy, className, children, ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
   const styles: Record<Variant, string> = {
-    primary: "bg-accent text-accent-ink hover:opacity-90",
-    secondary: "border border-line bg-panel hover:bg-panel-2",
-    ghost: "hover:bg-panel-2",
-    danger: "border border-line bg-panel text-bad hover:bg-bad-soft",
+    primary: "bg-brand text-accent-ink shadow-pop hover:brightness-110 active:brightness-95",
+    secondary: "border border-line bg-panel text-ink shadow-card hover:border-line-strong hover:bg-panel-2",
+    ghost: "text-ink-2 hover:bg-panel-2 hover:text-ink",
+    danger: "border border-line bg-panel text-bad hover:border-bad/40 hover:bg-bad-soft",
   };
   return (
     <button
@@ -43,8 +57,8 @@ export function Button({ variant = "secondary", busy, className, children, ...re
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition",
-        "disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-9 items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-medium",
+        "transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
         styles[variant], className,
       )}
     >
@@ -62,13 +76,62 @@ type Tone = "neutral" | "good" | "bad" | "warn" | "accent";
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   const styles: Record<Tone, string> = {
-    neutral: "bg-panel-2 text-ink-2",
-    good: "bg-good-soft text-good",
-    bad: "bg-bad-soft text-bad",
-    warn: "bg-warn-soft text-warn",
-    accent: "bg-accent-soft text-accent",
+    neutral: "bg-panel-2 text-ink-2 ring-line",
+    good: "bg-good-soft text-good ring-good/20",
+    bad: "bg-bad-soft text-bad ring-bad/20",
+    warn: "bg-warn-soft text-warn ring-warn/20",
+    accent: "bg-accent-soft text-accent ring-accent-line",
   };
-  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", styles[tone])}>{children}</span>;
+  return (
+    <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset", styles[tone])}>
+      {children}
+    </span>
+  );
+}
+
+/** Brand colour for each platform, shown as a small dot. */
+const PLATFORM_DOT: Record<string, string> = {
+  youtube: "#ff3b30",
+  instagram: "#e1306c",
+  linkedin: "#0a8bd6",
+  facebook: "#1877f2",
+  tiktok: "#25f4ee",
+  x: "#8f98ac",
+  twitter: "#1d9bf0",
+  blog: "#22a06b",
+  news: "#f59e0b",
+  email: "#8b80ff",
+};
+
+export function PlatformBadge({ platform, children }: { platform: string; children: ReactNode }) {
+  const color = PLATFORM_DOT[platform.toLowerCase()] ?? "var(--ink-3)";
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-panel-2 px-1.5 py-0.5 text-[11px] font-medium text-ink-2 ring-1 ring-inset ring-line">
+      <span aria-hidden className="size-1.5 rounded-full" style={{ background: color }} />
+      {children}
+    </span>
+  );
+}
+
+/** Score out of 100 as a ring: green when strong, brand colour when good, grey otherwise. */
+export function ScoreRing({ value, size = 44, label = "score /100" }: { value: number; size?: number; label?: string }) {
+  const v = Math.max(0, Math.min(100, Math.round(value)));
+  const r = 16;
+  const c = 2 * Math.PI * r;
+  const color = v >= 70 ? "var(--good)" : v >= 40 ? "var(--accent)" : "var(--ink-3)";
+  return (
+    <div className="flex shrink-0 flex-col items-center">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden className="-rotate-90">
+          <circle cx="20" cy="20" r={r} fill="none" stroke="var(--panel-3)" strokeWidth="3.5" />
+          <circle cx="20" cy="20" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round"
+            strokeDasharray={`${(v / 100) * c} ${c}`} />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center text-[13px] font-semibold tabular-nums">{v}</span>
+      </div>
+      <span className="mt-0.5 text-[10px] text-ink-3">{label}</span>
+    </div>
+  );
 }
 
 export function labelTone(label: string | null | undefined): Tone {
@@ -80,20 +143,39 @@ export function outcomeLabel(label: string | null | undefined): string {
   return label === "worked" ? "Worked" : label === "flop" ? "Flopped" : label === "average" ? "Average" : "";
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+const STAT_TONE = {
+  accent: "bg-accent-soft text-accent",
+  good: "bg-good-soft text-good",
+  warn: "bg-warn-soft text-warn",
+  neutral: "bg-panel-2 text-ink-2",
+} as const;
+
+export function Stat({ label, value, hint, icon: Icon, tone = "accent" }: {
+  label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: keyof typeof STAT_TONE;
+}) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-panel p-4">
-      <div className="text-xs font-medium text-ink-3">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {hint && <div className="mt-1 text-xs text-ink-3">{hint}</div>}
+    <div className="min-w-0 rounded-2xl border border-line bg-panel p-5 shadow-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[13px] font-medium text-ink-3">{label}</div>
+        {Icon && (
+          <span className={cx("grid size-8 shrink-0 place-items-center rounded-lg", STAT_TONE[tone])}>
+            <Icon aria-hidden className="size-4" strokeWidth={2.2} />
+          </span>
+        )}
+      </div>
+      <div className="mt-2 text-[28px] font-semibold leading-none tracking-tight tabular-nums">{value}</div>
+      {hint && <div className="mt-2 text-xs text-ink-3">{hint}</div>}
     </div>
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({ title, children, icon: Icon = Inbox }: { title: string; children?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
+    <div className="rounded-2xl border border-dashed border-line-strong/70 bg-panel-2/40 px-6 py-10 text-center">
+      <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+        <Icon aria-hidden className="size-5" />
+      </span>
+      <p className="font-semibold">{title}</p>
       {children && <div className="mx-auto mt-1 max-w-md text-sm text-ink-3">{children}</div>}
     </div>
   );
@@ -102,14 +184,14 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 /** Shows any error as one plain sentence (never raw JSON or "Failed to fetch"). */
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null;
-  return <div role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{friendlyError(error)}</div>;
+  return <div role="alert" className="rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-2.5 text-sm text-bad">{friendlyError(error)}</div>;
 }
 
 const NOTICE_TONE = {
-  good: "bg-good-soft text-good",
+  good: "border border-good/25 bg-good-soft text-good",
   neutral: "border border-line bg-panel-2 text-ink-2",
-  warn: "bg-warn-soft text-warn",
-  bad: "bg-bad-soft text-bad",
+  warn: "border border-warn/25 bg-warn-soft text-warn",
+  bad: "border border-bad/25 bg-bad-soft text-bad",
 } as const;
 
 /** A calm inline message, announced to screen readers. */
@@ -117,10 +199,10 @@ export function Notice({ tone = "neutral", children, onDismiss, className }: {
   tone?: keyof typeof NOTICE_TONE; children: ReactNode; onDismiss?: () => void; className?: string;
 }) {
   return (
-    <div role="status" className={cx("mb-4 flex items-start justify-between gap-3 rounded-lg px-3 py-2 text-sm", NOTICE_TONE[tone], className)}>
+    <div role="status" className={cx("animate-rise mb-4 flex items-start justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm", NOTICE_TONE[tone], className)}>
       <div className="min-w-0">{children}</div>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} className="shrink-0 text-xs underline-offset-2 hover:underline" aria-label="Dismiss message">
+        <button type="button" onClick={onDismiss} className="shrink-0 rounded-md px-1.5 text-xs font-medium opacity-80 hover:opacity-100 hover:underline" aria-label="Dismiss message">
           Close
         </button>
       )}
@@ -144,14 +226,14 @@ export function JobNotice({ job, run, link }: {
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
-  return <div role="status" className="flex items-center gap-2 py-8 text-sm text-ink-3"><Spinner /> {label}</div>;
+  return <div role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-ink-3"><Spinner /> {label}</div>;
 }
 
 export function ScoreBar({ value, max = 100 }: { value: number; max?: number }) {
   const w = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-2" aria-hidden>
-      <div className="h-full rounded-full bg-accent" style={{ width: `${w}%` }} />
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-3" aria-hidden>
+      <div className="bg-brand h-full rounded-full" style={{ width: `${w}%` }} />
     </div>
   );
 }
@@ -204,12 +286,15 @@ export function CopyButton({ text, label = "Copy", variant = "ghost", className 
   );
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
+export function PageHeader({ title, subtitle, action, eyebrow }: {
+  title: string; subtitle?: ReactNode; action?: ReactNode; eyebrow?: ReactNode;
+}) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-3">{subtitle}</p>}
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 max-w-3xl">
+        {eyebrow && <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">{eyebrow}</div>}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-ink-3">{subtitle}</p>}
       </div>
       {action && <div className="flex min-w-0 flex-wrap items-center gap-2">{action}</div>}
     </div>
@@ -220,16 +305,21 @@ export function Tabs<T extends string>({ value, options, onChange }: {
   value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void;
 }) {
   return (
-    <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-lg bg-panel-2 p-1">
+    <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-panel-2 p-1">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx("rounded-md px-3 py-1 text-sm", value === o.value ? "bg-panel font-medium shadow-sm" : "text-ink-2")}
+          className={cx("rounded-lg px-3 py-1.5 text-sm transition",
+            value === o.value ? "bg-panel font-medium text-ink shadow-card ring-1 ring-line" : "text-ink-3 hover:text-ink")}
         >
-          {o.label}{o.count !== undefined && <span className="ml-1 text-ink-3">{o.count}</span>}
+          {o.label}
+          {o.count !== undefined && (
+            <span className={cx("ml-1.5 rounded-md px-1.5 text-[11px] tabular-nums",
+              value === o.value ? "bg-accent-soft text-accent" : "bg-panel-3 text-ink-3")}>{o.count}</span>
+          )}
         </button>
       ))}
     </div>

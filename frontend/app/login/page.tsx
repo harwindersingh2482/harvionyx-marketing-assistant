@@ -62,29 +62,30 @@ export default function LoginPage() {
     : current === "reset" ? "Choose a new password." : "Sign in to your workspace.";
 
   return (
-    <div className="grid min-h-screen place-items-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <CompanyLogo kind="lockup" className="mx-auto h-24 text-2xl" />
-          <div className="mx-auto my-5 h-px w-16 bg-line" />
-          <div className="flex items-center justify-center gap-2.5">
-            <AppMark size={30} />
-            <h1 className="text-xl font-semibold">Marketing Assistant</h1>
+    <div className="relative grid min-h-screen place-items-center overflow-hidden px-4 py-10">
+      <div aria-hidden className="bg-brand pointer-events-none absolute left-1/2 top-[-18rem] size-[34rem] -translate-x-1/2 rounded-full opacity-20 blur-[120px]" />
+      <div className="animate-rise relative w-full max-w-sm">
+        <div className="mb-7 text-center">
+          <AppMark size={56} className="mx-auto rounded-2xl shadow-pop" />
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Marketing Assistant</h1>
+          <div className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] text-ink-3">
+            <span>by</span>
+            <CompanyLogo kind="wordmark" className="h-[11px] text-[11px]" />
           </div>
-          <p className="mt-1 text-sm text-ink-3">{subtitle}</p>
+          <p className="mt-4 text-sm text-ink-2">{subtitle}</p>
         </div>
         {setup.isLoading ? <Loading /> : setup.error ? (
           <ErrorBox error={new Error(CONNECTION_ERROR)} />
         ) : (
-          <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-panel p-5">
+          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-panel/90 p-6 shadow-card backdrop-blur">
             {current === "register" && firstRun && (
-              <p className="rounded-lg bg-panel-2 px-3 py-2 text-xs text-ink-2">
+              <p className="rounded-xl border border-line bg-panel-2 px-3 py-2.5 text-xs leading-relaxed text-ink-2">
                 This is the first account on this computer, so it becomes the owner account.
                 You will use this email and password every time you sign in.
               </p>
             )}
             {current === "reset" && (
-              <p className="rounded-lg bg-panel-2 px-3 py-2 text-xs text-ink-2">{RESET_HELP}</p>
+              <p className="rounded-xl border border-line bg-panel-2 px-3 py-2.5 text-xs leading-relaxed text-ink-2">{RESET_HELP}</p>
             )}
             {current === "register" && (
               <>
@@ -123,21 +124,21 @@ export default function LoginPage() {
               </div>
             </div>
             <ErrorBox error={error} />
-            <Button type="submit" variant="primary" busy={busy} className="w-full">
+            <Button type="submit" variant="primary" busy={busy} className="w-full min-h-10">
               {current === "register" ? "Create account" : current === "reset" ? "Save new password and sign in" : "Sign in"}
             </Button>
             {current === "login" && (
-              <button type="button" className="w-full text-center text-xs text-ink-3 hover:underline" onClick={() => go("reset")}>
+              <button type="button" className="w-full text-center text-xs font-medium text-ink-3 hover:text-accent" onClick={() => go("reset")}>
                 Forgot password?
               </button>
             )}
             {current === "reset" && (
-              <button type="button" className="w-full text-center text-xs text-ink-3 hover:underline" onClick={() => go("login")}>
+              <button type="button" className="w-full text-center text-xs font-medium text-ink-3 hover:text-accent" onClick={() => go("login")}>
                 Back to sign in
               </button>
             )}
             {current !== "reset" && setup.data?.signup_open && !setup.data.needs_setup && (
-              <button type="button" className="w-full text-center text-xs text-ink-3 hover:underline"
+              <button type="button" className="w-full text-center text-xs font-medium text-ink-3 hover:text-accent"
                 onClick={() => go(current === "login" ? "register" : "login")}>
                 {current === "login" ? "Create a new account" : "I already have an account"}
               </button>
