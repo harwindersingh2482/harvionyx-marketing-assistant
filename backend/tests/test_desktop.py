@@ -29,7 +29,8 @@ def _desktop_env(monkeypatch, tmp_path):
     data = tmp_path / "data"
     data.mkdir()
     monkeypatch.setattr(config, "DATA_DIR", data)
-    for name in ("HARVIONYX_NO_INSTALL", "HARVIONYX_NO_BROWSER", "HARVIONYX_NO_TRAY", "PORT", "WEB_DIR",
+    for name in ("HARVIONYX_NO_INSTALL", "HARVIONYX_NO_BROWSER", "HARVIONYX_NO_TRAY", "HARVIONYX_NO_WINDOW",
+                 "PORT", "WEB_DIR",
                  "ALLOWED_HOSTS", "PUBLIC_API_URL"):
         monkeypatch.delenv(name, raising=False)
     opened: list[str] = []

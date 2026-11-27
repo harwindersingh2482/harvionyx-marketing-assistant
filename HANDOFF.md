@@ -78,13 +78,16 @@ Rules the owner set, all already implemented. Keep them:
 - `desktop.py`: EXE launcher.
   - Picks port 8765, or reuses a running copy.
   - Creates and persists a secret key in the data folder (`secret.key`).
-  - Copies `.env.example` there, sets `WEB_DIR`, runs uvicorn and opens the browser.
-  - `HARVIONYX_NO_BROWSER=1` skips opening the browser (useful for testing).
+  - Copies `.env.example` there, sets `WEB_DIR`, runs uvicorn and opens the app in its own window
+    (`app/window.py`, pywebview on Edge WebView2; the window owns the main thread and the tray runs
+    beside it). Closing the window hides it; Quit in the tray ends the app. No WebView2 → browser.
+  - `HARVIONYX_NO_BROWSER=1` opens no window or browser (useful for testing); `HARVIONYX_NO_WINDOW=1`
+    uses the browser instead of the app window.
 - `harvionyx.spec`: PyInstaller spec (one file, no console window; tray icon). It bundles `frontend/out` as `web`, plus
   `.env.example`. It uses `frontend/public/harvionyx.ico` as the icon if that file exists.
 - `Dockerfile` (data in `/data` via `HARVIONYX_HOME`) and `../docker-compose.yml` (optional `tunnel` profile
   for Cloudflare).
-- Tests live in `tests/`, 301 in total. `conftest.py` gives every test an isolated temporary DB, demo
+- Tests live in `tests/`, 314 in total. `conftest.py` gives every test an isolated temporary DB, demo
   connectors and a fake LLM.
 
 **Frontend** (`frontend/`)
@@ -107,7 +110,7 @@ Rules the owner set, all already implemented. Keep them:
 
 **Other files**
 - `.github/workflows/ci.yml`:
-  - Backend: ruff, bandit, pytest with coverage ≥85% (currently 94%), pip-audit.
+  - Backend: ruff, bandit, pytest with coverage ≥85% (currently 93%), pip-audit.
   - Frontend: npm audit, typecheck, tests, build.
   - End-to-end test.
 - `scripts/build_exe.ps1`: builds the UI (with `NEXT_PUBLIC_API_URL=/`), installs PyInstaller into
@@ -119,7 +122,11 @@ Rules the owner set, all already implemented. Keep them:
 
 ## 4. What was done most recently (all tested)
 
-0. **Full review and fix pass (2026-11-27).** A multi-agent review over 7 areas found 92 confirmed
+0. **Own app window (2026-11-27).** The EXE no longer opens a browser tab: it shows the app in a normal
+   Windows window (`backend/app/window.py`, pywebview 6.2.1 on Edge WebView2). Closing the window keeps the
+   app running in the tray; the tray icon or a second double-click brings it back; Quit ends it. If
+   WebView2 is missing, it falls back to the browser. Tests: `backend/tests/test_window.py`.
+1. **Full review and fix pass (2026-11-27).** A multi-agent review over 7 areas found 92 confirmed
    problems; all were fixed and each fix has tests. Highlights:
    - Desktop: windowed EXE with a tray icon (`app/tray.py`), one copy only (named Windows lock), self-install
      to `%LOCALAPPDATA%\Programs\Harvionyx Marketing Assistant` with Start-menu and desktop shortcuts,
@@ -146,7 +153,7 @@ Rules the owner set, all already implemented. Keep them:
    - The database and keys live in `%LOCALAPPDATA%\Harvionyx Marketing Assistant`, which survives updates.
    - The UI and API run in one process on one address.
    - The secret key is generated automatically.
-   - Opening the EXE a second time just reopens the browser.
+   - Opening the EXE a second time brings the app window to the front.
    - The EXE to hand over is `release\Harvionyx Marketing Assistant.exe` (about 40 MB). Smoke-tested for
      real: pages load, register and login work, a key saved in the app showed YouTube as "connected"
      immediately, and data, keys and login survived a restart.
@@ -171,7 +178,7 @@ Rules the owner set, all already implemented. Keep them:
    login page.
 
 Last verified results (2026-11-27, after the fix pass):
-- Backend: 301 passed, coverage 94%, ruff clean, bandit 0 issues.
+- Backend: 314 passed, coverage 93%, ruff clean, bandit 0 issues.
 - Frontend: typecheck clean, 44 unit tests pass, Playwright end-to-end test passes.
 - EXE: built (40 MB) and smoke-tested by `build_exe.ps1`.
 

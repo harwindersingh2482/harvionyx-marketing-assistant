@@ -57,6 +57,8 @@ MARKER.write_text(VERSION, encoding="utf-8")
 datas = [(str(WEB), "web"), (str(REPO / ".env.example"), "."), (str(ICON), "."), (str(MARKER), ".")]
 binaries = []
 hiddenimports = collect_submodules("app") + collect_submodules("uvicorn") + ["pystray._win32"]
+# The app window: pywebview on Edge WebView2 through WinForms (pythonnet). Its own hook adds the DLLs.
+hiddenimports += ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr"]
 # APScheduler finds its "interval" trigger through package metadata (entry points).
 for pkg in ("apscheduler", "feedparser"):
     d, b, h = collect_all(pkg)

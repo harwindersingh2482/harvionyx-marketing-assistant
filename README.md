@@ -12,12 +12,12 @@ You only need one file: **`Harvionyx Marketing Assistant.exe`**.
 
 1. **Double-click it.** If Windows shows "Windows protected your PC", click **More info**, then **Run anyway** (this appears because the file is new to Windows, not because something is wrong).
 2. **It installs itself.** The first time, it copies itself to your programs folder and adds **Harvionyx Marketing Assistant** to the Start menu and the desktop. From then on, open it from either shortcut. You can delete the file you downloaded.
-3. **Your browser opens the app.** The first time, create your owner account (email and password). Then fill in your niche and keywords in **Settings**, and add any API keys you have under **Settings → API keys** (all optional).
-4. **It lives next to the clock.** While it runs there is a Harvionyx icon in the system tray (click the **^** arrow next to the clock if you don't see it). Click the icon to open the app again. Right-click it for:
+3. **The app opens in its own window**, like any other program (no browser needed; it uses Microsoft Edge WebView2, which comes with Windows 10 and 11). The first time, create your owner account (email and password). Then fill in your niche and keywords in **Settings**, and add any API keys you have under **Settings → API keys** (all optional).
+4. **It lives next to the clock.** Closing the window does not stop the app, so scheduled idea searches keep running. A Harvionyx icon stays in the system tray (click the **^** arrow next to the clock if you don't see it). Click the icon, or open the shortcut again, to bring the window back. Right-click it for:
    - **Get password reset code** if you forgot your password (see below)
    - **Open data folder** and **Open log file**
    - **Start with Windows**, to have it start when you sign in
-   - **Quit**, to stop the app. Closing the browser tab does not stop it.
+   - **Quit**, to stop the app completely.
 
 **Your data** (posts, ideas, settings, saved API keys, backups, logs) is kept in `%LOCALAPPDATA%\Harvionyx Marketing Assistant` (paste that into the File Explorer address bar to open it). It is separate from the program, so updating or reinstalling never touches it. To back up, copy that folder while the app is not running.
 
@@ -134,12 +134,13 @@ The script checks the tools, reinstalls UI packages when `package-lock.json` cha
 
 - **Version:** `backend/app/version.py` is the single source. It is shown in the EXE's file properties, the tray tooltip, the API docs and the log. Bump it for every build you hand over.
 - **Icon:** `frontend/public/harvionyx.ico`, drawn from the app mark by `backend\.venv\Scripts\python scripts\make_icon.py`. `frontend/scripts/prepare_brand.py` replaces it with the company logo.
-- **Address:** http://127.0.0.1:8765, or 8766-8770 if another program holds 8765. The port is saved in `port.txt` in the data folder, so the address (and the login the browser remembers for it) stays the same.
-- **One copy only:** a named Windows lock; a second double-click just opens the browser.
+- **Address:** http://127.0.0.1:8765, or 8766-8770 if another program holds 8765. The port is saved in `port.txt` in the data folder, so the address (and the login the window remembers for it) stays the same.
+- **App window:** `backend/app/window.py` shows the UI in a native window with pywebview on Edge WebView2. Its cookies and saved login live in `webview\` in the data folder. Closing the window hides it while the tray icon exists. If WebView2 is missing, the app opens in the browser instead.
+- **One copy only:** a named Windows lock; a second double-click brings the open window to the front (through a token-protected `/__harvionyx/show` call).
 - **Self-install:** the EXE copies itself to `%LOCALAPPDATA%\Programs\Harvionyx Marketing Assistant`, adds shortcuts and starts the installed copy. If anything fails it simply runs where it is.
 - **Data** (database, `.env`, secret key, `port.txt`, `logs\harvionyx.log`, `backups\`) lives in `%LOCALAPPDATA%\Harvionyx Marketing Assistant`. The packaged EXE reads only the `.env` in that folder. The database is upgraded automatically when a new version adds columns (a backup is saved first; see `backend/app/db.py`).
 - **Logs** rotate at 1 MB (3 old files kept). API keys and tokens in URLs are masked.
-- **Switches** (environment variables): `HARVIONYX_HOME=<folder>` (other data folder), `HARVIONYX_NO_INSTALL=1` (no self-install; use it for tests), `HARVIONYX_NO_BROWSER=1`, `HARVIONYX_NO_TRAY=1`, `PORT=<n>`. `"Harvionyx Marketing Assistant.exe" --reset-code` shows a password reset code without the tray.
+- **Switches** (environment variables): `HARVIONYX_HOME=<folder>` (other data folder), `HARVIONYX_NO_INSTALL=1` (no self-install; use it for tests), `HARVIONYX_NO_BROWSER=1` (no window or browser; headless), `HARVIONYX_NO_WINDOW=1` (browser instead of the app window), `HARVIONYX_NO_TRAY=1`, `PORT=<n>`. `"Harvionyx Marketing Assistant.exe" --reset-code` shows a password reset code without the tray.
 - The secret key is created on first run and reused. You don't need to set `SECRET_KEY`.
 - To test without building: `cd frontend; $env:NEXT_PUBLIC_API_URL='/'; npx next build`, then `$env:HARVIONYX_HOME="$env:TEMP\hx-test"; backend\.venv\Scripts\python backend\desktop.py`.
 

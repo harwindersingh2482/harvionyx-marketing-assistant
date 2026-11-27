@@ -1,18 +1,22 @@
-"""Desktop launcher: one process that serves the API and the built UI, with a tray icon.
+"""Desktop launcher: one process that serves the API and the built UI in the app's own window, with a
+tray icon.
 
 Run from source:   python desktop.py            (needs frontend/out, see scripts/build_exe.ps1)
 Packaged EXE:      Harvionyx Marketing Assistant.exe
 
 What a double-click does:
-1. Only one copy runs (a named Windows mutex). A second double-click waits for the first copy and
-   opens the browser.
+1. Only one copy runs (a named Windows mutex). A second double-click brings the open window to the
+   front.
 2. The packaged EXE installs itself into %LOCALAPPDATA%\\Programs\\Harvionyx Marketing Assistant, adds
    Start-menu and desktop shortcuts, starts the installed copy and exits (HARVIONYX_NO_INSTALL=1 skips).
-3. The server starts on http://127.0.0.1:8765 (or the port saved last time), the browser opens, and a
-   tray icon offers Open / Get password reset code / Open data folder / Start with Windows / Quit.
+3. The server starts on http://127.0.0.1:8765 (or the port saved last time) and the app opens in its own
+   window (Edge WebView2, app/window.py; the browser is the fallback). Closing the window keeps the app
+   running next to the clock. The tray icon offers Open / Get password reset code / Open data folder /
+   Start with Windows / Quit.
 
 Data (database, .env, secret key, logs) lives in %LOCALAPPDATA%\\Harvionyx Marketing Assistant when
-packaged, or in the folder named by HARVIONYX_HOME. Other switches: HARVIONYX_NO_BROWSER=1, PORT=<n>,
+packaged, or in the folder named by HARVIONYX_HOME. Other switches: HARVIONYX_NO_BROWSER=1 (open no window
+or browser at all), HARVIONYX_NO_WINDOW=1 (use the browser instead of the app window), PORT=<n>,
 HARVIONYX_NO_TRAY=1. ``--reset-code`` shows a one-time password reset code and exits.
 """
 
@@ -36,6 +40,7 @@ import webbrowser
 from pathlib import Path
 
 from app.version import APP_NAME, __version__  # tiny module: no heavy imports before the mutex
+from app.window import AppWindow, WindowUnavailable  # stdlib only; pywebview loads when the window opens
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -43,6 +48,7 @@ FALLBACK_PORTS = tuple(range(8766, 8771))
 MUTEX_NAME = "Local\\HarvionyxMarketingAssistant"
 EXE_NAME = f"{APP_NAME}.exe"
 CONTROL_PATH = "/__harvionyx/quit"
+SHOW_PATH = "/__harvionyx/show"
 CONTROL_HEADER = "x-harvionyx-control"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 IS_WINDOWS = sys.platform == "win32"
@@ -348,12 +354,21 @@ def write_control_token(data: Path) -> str:
 
 def request_quit(data: Path) -> bool:
     """Ask the running copy to quit (used when installing a new version over a running one)."""
+    return _control(data, CONTROL_PATH)
+
+
+def request_show(data: Path) -> bool:
+    """Ask the running copy to bring its window to the front. False when it has no window."""
+    return _control(data, SHOW_PATH)
+
+
+def _control(data: Path, path: str) -> bool:
     try:
         token = (data / "control.token").read_text(encoding="utf-8").strip()
     except OSError:
         return False
     for port in dict.fromkeys(p for p in (read_saved_port(data), DEFAULT_PORT) if p):
-        req = urllib.request.Request(f"http://{HOST}:{port}{CONTROL_PATH}", method="POST",  # noqa: S310
+        req = urllib.request.Request(f"http://{HOST}:{port}{path}", method="POST",  # noqa: S310
                                      headers={CONTROL_HEADER: token})
         try:
             with urllib.request.urlopen(req, timeout=3) as r:  # noqa: S310  # nosec B310 - fixed local address
@@ -365,21 +380,25 @@ def request_quit(data: Path) -> bool:
 
 
 class ControlMiddleware:
-    """POST /__harvionyx/quit with the secret from <data>/control.token stops the app. Only programs on
-    this PC that can read the data folder know the secret; web pages cannot."""
+    """POST /__harvionyx/quit (stop the app) and /__harvionyx/show (bring the window to the front), each
+    with the secret from <data>/control.token. Only programs on this PC that can read the data folder
+    know the secret; web pages cannot. ``on_show`` returns False when there is no window to show."""
 
-    def __init__(self, app, token: str, on_quit) -> None:
-        self.app, self.token, self.on_quit = app, token, on_quit
+    def __init__(self, app, token: str, on_quit, on_show=None) -> None:
+        self.app, self.token, self.on_quit, self.on_show = app, token, on_quit, on_show
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope.get("path") == CONTROL_PATH:
+        path = scope.get("path")
+        if scope["type"] == "http" and path in (CONTROL_PATH, SHOW_PATH):
             given = dict(scope.get("headers") or []).get(CONTROL_HEADER.encode(), b"").decode("latin-1")
             ok = scope.get("method") == "POST" and bool(given) and hmac.compare_digest(given, self.token)
-            status, body = (200, b"closing") if ok else (403, b"forbidden")
+            status, body = (200, b"ok") if ok else (403, b"forbidden")
+            if ok and path == SHOW_PATH and not (self.on_show and self.on_show()):
+                status, body = 404, b"no window"
             await send({"type": "http.response.start", "status": status,
                         "headers": [(b"content-type", b"text/plain")]})
             await send({"type": "http.response.body", "body": body})
-            if ok:
+            if ok and path == CONTROL_PATH:
                 self.on_quit()
             return
         await self.app(scope, receive, send)
@@ -555,7 +574,8 @@ def handle_second_launch(instance: SingleInstance, data: Path) -> bool:
         return False
     url = wait_for_running(data)
     if url:
-        open_browser(url)
+        if not request_show(data):  # no app window (browser mode): open a browser tab instead
+            open_browser(url)
         return False
     message_box("Harvionyx is already open but is not answering yet. Wait a minute and try again. If it still "
                 "does not open, right-click its icon next to the clock, click Quit, and start it again.",
@@ -588,7 +608,8 @@ def run_app(data: Path, log_path: Path) -> int:
     url = f"http://{HOST}:{port}/"
     if running:
         say(f"Harvionyx Marketing Assistant is already running: {url}")
-        open_browser(url)
+        if not request_show(data):
+            open_browser(url)
         return 0
     if port not in (saved, preferred):
         say(f"Port {saved or preferred} is used by another program, so Harvionyx is using {port}.")
@@ -601,13 +622,41 @@ def run_app(data: Path, log_path: Path) -> int:
 
     server: uvicorn.Server | None = None
     tray = None
+    window = make_window(data)
+    use_browser = threading.Event()  # set when the app window cannot open
+    browser_lock = threading.Lock()
+    browser_opened: list[bool] = []
 
     def request_exit() -> None:
         if server is not None:
             server.should_exit = True
 
+    def open_browser_once() -> None:
+        with browser_lock:
+            if browser_opened:
+                return
+            browser_opened.append(True)
+        open_browser(url)
+
+    def show_window() -> bool:
+        if window is None or use_browser.is_set() or not window.is_open:
+            return False
+        window.show()
+        return True
+
+    def open_app() -> None:  # tray click
+        if not show_window():
+            webbrowser.open(url)
+
+    def quit_app() -> None:
+        request_exit()
+        if window is not None:
+            window.close()
+        if tray is not None:
+            tray.stop()
+
     token = write_control_token(data)
-    config = uvicorn.Config(ControlMiddleware(api, token, request_exit), host=HOST, port=port,
+    config = uvicorn.Config(ControlMiddleware(api, token, request_exit, show_window), host=HOST, port=port,
                             log_level="warning", log_config=None, access_log=False)
     server = uvicorn.Server(config)
     failure: list[BaseException] = []
@@ -618,6 +667,8 @@ def run_app(data: Path, log_path: Path) -> int:
         except BaseException as exc:  # SystemExit from a failed bind ends up here too
             failure.append(exc)
         finally:
+            if window is not None:
+                window.close()
             if tray is not None:
                 tray.stop()
 
@@ -628,10 +679,13 @@ def run_app(data: Path, log_path: Path) -> int:
             time.sleep(0.1)
         save_port(data, port)
         say(f"{APP_NAME} {__version__} is running at {url} (data: {data})")
-        open_browser(url)
-        if tray is not None and _tip_once(data):
-            tray.notify("Harvionyx is running. Click this icon to open it, or right-click for more. "
-                        "Add API keys in the app: Settings > API keys.", APP_NAME)
+        if window is not None and not use_browser.is_set():
+            window.load(url)
+        else:
+            open_browser_once()
+            if tray is not None and _tip_once(data):
+                tray.notify("Harvionyx is running. Click this icon to open it, or right-click for more. "
+                            "Add API keys in the app: Settings > API keys.", APP_NAME)
 
     thread = threading.Thread(target=serve, name="harvionyx-server")
     thread.start()
@@ -640,9 +694,17 @@ def run_app(data: Path, log_path: Path) -> int:
         threading.Thread(target=cleanup_old_unpack_folders, daemon=True).start()
 
     if not _flag("HARVIONYX_NO_TRAY"):
-        tray = make_tray(data, log_path, url, request_exit)
-    try:
+        tray = make_tray(data, log_path, open_app, quit_app)
+    if window is not None:
+        window.hide_on_close = tray is not None
         if tray is not None:
+            window.on_first_hide = lambda: tray.notify(
+                "Harvionyx is still running here, so idea searches keep going. Click this icon to open it "
+                "again, or right-click it and choose Quit to close it.", APP_NAME)
+    try:
+        if window is not None:
+            _run_with_window(window, tray, thread, request_exit, use_browser, open_browser_once, server)
+        elif tray is not None:
             try:
                 # Blocks until Quit, or until the server stops on its own (serve() stops the tray then;
                 # the check covers a server that stopped before the tray was up).
@@ -654,28 +716,50 @@ def run_app(data: Path, log_path: Path) -> int:
     except KeyboardInterrupt:  # Ctrl+C when run from a terminal
         request_exit()
         thread.join()
+    finally:
+        if tray is not None:
+            tray.stop()
     if not server.started:
         raise StartupError("The server stopped before it was ready") from (failure[0] if failure else None)
     say("Harvionyx stopped.")
     return 0
 
 
-def make_tray(data: Path, log_path: Path, url: str, request_exit):
+def _run_with_window(window, tray, thread, request_exit, use_browser, open_browser_once, server) -> None:
+    """The window owns the main thread; the tray icon runs beside it. Returns when the app should stop."""
+    if tray is not None:
+        try:
+            tray.run_detached(on_ready=lambda: None if thread.is_alive() else tray.stop())
+        except Exception:
+            log.exception("The tray icon could not start; closing the window will quit the app")
+            window.hide_on_close = False
+    try:
+        window.run()  # blocks until the window is closed for good (Quit, or X without a tray icon)
+    except WindowUnavailable as exc:
+        log.warning("%s. Opening Harvionyx in the browser instead.", exc)
+        use_browser.set()
+        if server.started:
+            open_browser_once()  # otherwise when_ready opens it
+        return  # keep serving; Quit in the tray (or Ctrl+C) ends it, as in browser mode
+    request_exit()
+
+
+def make_window(data: Path):
+    """The app's own window, or None when it should not open one (headless runs, or HARVIONYX_NO_WINDOW)."""
+    if _flag("HARVIONYX_NO_BROWSER") or _flag("HARVIONYX_NO_WINDOW"):
+        return None
+    return AppWindow(APP_NAME, storage=data / "webview", icon=icon_path())
+
+
+def make_tray(data: Path, log_path: Path, open_app, quit_app):
     try:
         from app.tray import Tray, TrayActions
-
-        holder: list = []
-
-        def quit_app() -> None:
-            request_exit()
-            if holder:
-                holder[0].stop()
 
         def in_thread(fn):
             return lambda: threading.Thread(target=fn, daemon=True).start()
 
         actions = TrayActions(
-            open_app=lambda: webbrowser.open(url),
+            open_app=open_app,
             reset_code=in_thread(show_reset_code),
             open_data=lambda: open_path(data),
             open_log=lambda: open_path(log_path if log_path.is_file() else log_path.parent),
@@ -683,9 +767,7 @@ def make_tray(data: Path, log_path: Path, url: str, request_exit):
             startup_enabled=startup_enabled if frozen() and IS_WINDOWS else None,
             set_startup=set_startup if frozen() and IS_WINDOWS else None,
         )
-        tray = Tray(actions, f"{APP_NAME} {__version__}", icon_path())
-        holder.append(tray)
-        return tray
+        return Tray(actions, f"{APP_NAME} {__version__}", icon_path())
     except Exception:
         log.exception("Tray icon unavailable; the app keeps running without it")
         return None

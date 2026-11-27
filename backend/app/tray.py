@@ -82,6 +82,16 @@ class Tray:
 
         self.icon.run(setup=setup)
 
+    def run_detached(self, on_ready: Callable[[], None] | None = None) -> None:
+        """Starts the icon on its own thread and returns (used while the app window owns the main thread)."""
+
+        def setup(icon) -> None:
+            icon.visible = True
+            if on_ready:
+                on_ready()
+
+        self.icon.run_detached(setup=setup)
+
     def notify(self, message: str, title: str = "") -> None:
         try:
             self.icon.notify(message, title)

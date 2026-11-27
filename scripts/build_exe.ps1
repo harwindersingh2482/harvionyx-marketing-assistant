@@ -89,7 +89,7 @@ $home_ = Join-Path ([IO.Path]::GetTempPath()) ("harvionyx-smoke-" + [Guid]::NewG
 New-Item -ItemType Directory -Path $home_ | Out-Null
 $port = 8797
 $saved = @{}
-foreach ($name in "HARVIONYX_HOME", "HARVIONYX_NO_INSTALL", "HARVIONYX_NO_BROWSER", "HARVIONYX_NO_TRAY", "PORT") {
+foreach ($name in "HARVIONYX_HOME", "HARVIONYX_NO_INSTALL", "HARVIONYX_NO_BROWSER", "HARVIONYX_NO_WINDOW", "HARVIONYX_NO_TRAY", "PORT") {
     $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
 }
 $env:HARVIONYX_HOME = $home_
@@ -148,4 +148,4 @@ $size = [math]::Round((Get-Item $releaseExe).Length / 1MB, 1)
 Write-Host ""
 Write-Host "Done. Hand over this file ($size MB):" -ForegroundColor Green
 Write-Host "    $releaseExe"
-Write-Host "Double-clicking it installs the app (Start menu + desktop shortcut) and opens it in the browser."
+Write-Host "Double-clicking it installs the app (Start menu + desktop shortcut) and opens it in its own window."
